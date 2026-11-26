@@ -1,12 +1,10 @@
-
 import React from 'react';
 import type { User, UserRole } from '../types';
-import { Plus, UserCheck, BookOpen } from 'lucide-react';
+import { Plus, UserCheck, BookOpen, LogOut } from 'lucide-react';
 
 interface NavbarProps {
   currentUser: User;
-  users: User[];
-  onSelectUser: (user: User) => void;
+  onLogout: () => void;
   activeTab: string;
   onNavigateTab: (tab: string) => void;
   onCreateEventClick: () => void;
@@ -15,8 +13,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentUser,
-  users,
-  onSelectUser,
+  onLogout,
   activeTab,
   onNavigateTab,
   onCreateEventClick,
@@ -63,15 +60,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="sv-brand"
             aria-label="SchoolVault - kembali ke semua arsip"
           >
-            
             <img
-            src="/logo-sekolah.png"
-            alt="Logo resmi SMK Informatika Utama"
-            className="sv-brand-logo"
-            width="52"
-            height="52"
+              src="/logo-sekolah.png"
+              alt="Logo resmi SMK Informatika Utama"
+              className="sv-brand-logo"
+              width="52"
+              height="52"
             />
-
 
             <span className="sv-brand-copy">
               <span className="sv-brand-name">
@@ -120,31 +115,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* ACCOUNT AND ACTIONS */}
           <div className="sv-navbar-actions">
-
-            <label className="sv-role-label">
-              <span>Mode demo</span>
-
-              <select
-                aria-label="Pilih akun simulasi"
-                value={currentUser.id}
-                onChange={(e) => {
-                  const target = users.find(
-                    (user) => user.id === e.target.value
-                  );
-
-                  if (target) {
-                    onSelectUser(target);
-                  }
-                }}
-              >
-                {users.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name} ({getRoleLabel(user.role)})
-                  </option>
-                ))}
-              </select>
-            </label>
-
             {canCreate ? (
               <button
                 type="button"
@@ -160,6 +130,27 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>Mode Baca</span>
               </div>
             )}
+
+            <div className="sv-account">
+              <span className="sv-account-avatar" aria-hidden="true">
+                {currentUser.avatarText}
+              </span>
+
+              <span className="sv-account-meta">
+                <span className="sv-account-name">{currentUser.name}</span>
+                <span className="sv-account-role">{getRoleLabel(currentUser.role)}</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={onLogout}
+                className="sv-logout"
+                aria-label="Keluar dari akun"
+              >
+                <LogOut size={14} strokeWidth={2} />
+                <span>Keluar</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

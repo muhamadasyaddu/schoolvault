@@ -8,4 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    watch: {
+      // Folder native tidak perlu dipantau oleh dev server web.
+      ignored: ['**/android/**', '**/dist/**'],
+    },
+  },
 });

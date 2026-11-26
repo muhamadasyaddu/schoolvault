@@ -6,6 +6,8 @@ import App from './App.tsx';
 
 import './index.css';
 import './App.css';
+import './auth.css';
+import './auth-enhance.css';
 
 const rootElement = document.getElementById('root');
 

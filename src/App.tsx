@@ -14,7 +14,6 @@ import type {
   EventStatus,
 } from './types';
 import {
-  INITIAL_USERS,
   INITIAL_CATEGORIES,
   INITIAL_EVENTS,
   INITIAL_AUDIT_LOGS,
@@ -30,16 +29,25 @@ import { StatisticsView } from './components/StatisticsView';
 import { AuditLogView } from './components/AuditLogView';
 import { RecycleBinView } from './components/RecycleBinView';
 import { CategoriesView } from './components/CategoriesView';
+import { AccountApprovalView } from './components/admin/AccountApprovalView';
+import { api } from './lib/api';
 import { CreateEventModal } from './components/modals/CreateEventModal';
 import { UploadDocumentModal } from './components/modals/UploadDocumentModal';
 import { VersionHistoryModal } from './components/modals/VersionHistoryModal';
 import { MediaUploadModal } from './components/modals/MediaUploadModal';
 import { DocumentPreviewModal } from './components/modals/DocumentPreviewModal';
 import { Search, Plus, Sparkles } from 'lucide-react';
+import { AuthProvider } from './auth/AuthProvider';
+import { useAuth } from './auth/authContext';
+import { AuthPage } from './components/auth/AuthPage';
 
-export default function App() {
-  // Current user & data state
-  const [currentUser, setCurrentUser] = useState<User>(INITIAL_USERS[0]);
+interface WorkspaceProps {
+  currentUser: User;
+  onLogout: () => void;
+}
+
+function Workspace({ currentUser, onLogout }: WorkspaceProps) {
+  // Data state (pengguna aktif datang dari autentikasi backend)
   const [events, setEvents] = useState<EventItem[]>(() => {
     const saved = localStorage.getItem('schoolvault_events');
     if (saved) {
@@ -75,7 +83,27 @@ export default function App() {
   }, [auditLogs]);
 
   // Navigation & view states
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+    const [activeTab, setActiveTab] = useState<string>('dashboard');
+
+  // Jumlah permohonan akun yang menunggu (hanya relevan untuk Super Admin).
+  const [pendingAccounts, setPendingAccounts] = useState(0);
+  useEffect(() => {
+    if (currentUser.role !== 'super_admin') return;
+
+    let cancelled = false;
+    api
+      .adminListUsers('pending')
+      .then((res) => {
+        if (!cancelled) setPendingAccounts(res.counts.pending);
+      })
+      .catch(() => {
+        /* lencana hanya pelengkap; kesalahan ditampilkan di halaman Persetujuan Akun */
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser.role]);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   // Filters
@@ -433,12 +461,8 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       {/* Top Navbar */}
       <Navbar
-        currentUser={currentUser}
-        users={INITIAL_USERS}
-        onSelectUser={(u) => {
-          setCurrentUser(u);
-          showToast(`Beralih akun ke: ${u.name} (${u.role.replace('_', ' ')})`);
-        }}
+                currentUser={currentUser}
+        onLogout={onLogout}
         activeTab={activeTab}
         onNavigateTab={(tab) => {
           setActiveTab(tab);
@@ -471,6 +495,7 @@ export default function App() {
           pendingCount={pendingCount}
           trashCount={trashCount}
           userRole={currentUser.role}
+          pendingAccountCount={pendingAccounts}
         />
 
         {/* Content Viewport */}
@@ -576,6 +601,12 @@ export default function App() {
           ) : activeTab === 'statistics' ? (
             /* Statistics View (§31) */
             <StatisticsView events={events} categories={categories} />
+                    ) : activeTab === 'accounts' && currentUser.role === 'super_admin' ? (
+            /* Persetujuan Akun (khusus Super Admin) */
+            <AccountApprovalView
+              currentUserId={currentUser.id}
+              onPendingCountChange={setPendingAccounts}
+            />
           ) : activeTab === 'audit' ? (
             /* Audit Log View (§30) */
             <AuditLogView logs={auditLogs} />
@@ -833,5 +864,32 @@ export default function App() {
         document={previewDoc}
       />
     </div>
+  );
+}
+
+function AuthGate() {
+  const { user, status, logout } = useAuth();
+
+  if (status === 'loading') {
+    return (
+      <div className="auth-loading" role="status" aria-live="polite">
+        <span className="auth-spinner" aria-hidden="true" />
+        <span>Memeriksa sesi…</span>
+      </div>
+    );
+  }
+
+  if (status !== 'authenticated' || !user) {
+    return <AuthPage />;
+  }
+
+  return <Workspace key={user.id} currentUser={user} onLogout={() => void logout()} />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AuthGate />
+    </AuthProvider>
   );
 }

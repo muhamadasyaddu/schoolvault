@@ -81,7 +81,7 @@ main {
 
 .sv-brand-name {
   color: #24364b;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--sv-font-sans);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.65px;
@@ -340,7 +340,7 @@ main h4 {
 }
 
 main h1 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--sv-font-sans);
   font-size: clamp(25px, 3vw, 34px) !important;
   font-weight: 700 !important;
   letter-spacing: -0.8px !important;
@@ -348,7 +348,7 @@ main h1 {
 }
 
 main h2 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--sv-font-sans);
   font-size: 25px !important;
   font-weight: 700 !important;
   letter-spacing: -0.45px !important;

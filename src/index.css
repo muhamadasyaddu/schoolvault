@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
 }
 
@@ -11,7 +11,10 @@
 ===================================== */
 
 :root {
-  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  --sv-font-sans: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+  --sv-font-mono: "JetBrains Mono", Consolas, monospace;
+
+  font-family: var(--sv-font-sans);
 
   color: #263548;
   background: #f5f4f0;
