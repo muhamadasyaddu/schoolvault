@@ -37,6 +37,11 @@ export interface DocumentVersion {
   uploadedBy: string;
   uploadedAt: string;
   changeNote: string;
+  mimeType?: string;
+  sha256?: string;
+  /** Tautan unduhan bertanda tangan dari server (berumur pendek). */
+  downloadUrl?: string;
+  previewUrl?: string | null;
 }
 
 export interface DocumentItem {
@@ -69,10 +74,27 @@ export interface MediaItem {
   dimensions?: string;
   duration?: string;
   createdAt?: string;
+  fileName?: string;
+  mimeType?: string;
+  /** Alamat berkas asli (foto/video) dari server. */
+  fileUrl?: string;
+  downloadUrl?: string;
+}
+
+/** Hak aksi akun saat ini terhadap sebuah kegiatan, ditentukan oleh server. */
+export interface EventAbilities {
+  update: boolean;
+  submit: boolean;
+  review: boolean;
+  delete: boolean;
+  restore: boolean;
+  forceDelete: boolean;
 }
 
 export interface EventItem {
-  id: string; // e.g. "EVT-2026-00021"
+  id: string; // kode kegiatan, mis. "EVT-2026-00021"
+  /** ID asli di database. Dipakai untuk memanggil API. */
+  dbId?: number;
   title: string;
   description: string;
   categoryId: string;
@@ -96,6 +118,7 @@ export interface EventItem {
   media: MediaItem[];
   isDeleted?: boolean;
   deletedAt?: string;
+  abilities?: EventAbilities;
 }
 
 export interface Category {

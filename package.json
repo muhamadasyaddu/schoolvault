@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:android-dev": "tsc -b && vite build --mode android-dev && cross-env SV_ANDROID_DEV=1 cap sync android",
+    "android:dev": "npm run build:android-dev && adb reverse tcp:8000 tcp:8000 && adb reverse --list",
     "lint": "eslint .",
     "preview": "vite preview"
   },

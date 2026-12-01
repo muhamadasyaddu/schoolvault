@@ -56,10 +56,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<'documents' | 'media' | 'info' | 'history'>('documents');
   const [selectedPhoto, setSelectedPhoto] = useState<MediaItem | null>(null);
 
-  const canEdit =
-    currentUser.role === 'super_admin' ||
-    currentUser.role === 'admin_arsip' ||
-    (currentUser.role === 'contributor' && event.status !== 'APPROVED');
+    // Hak mengubah ditentukan server (abilities), bukan ditebak dari role di sisi klien.
+  const canEdit = event.abilities?.update ?? false;
 
   const canReview = currentUser.role === 'super_admin' || currentUser.role === 'admin_arsip';
 
@@ -530,12 +528,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-video bg-black flex items-center justify-center">
-              <img
-                src={selectedPhoto.thumbnailUrl}
-                alt={selectedPhoto.title}
-                className="max-h-full max-w-full object-contain"
-                referrerPolicy="no-referrer"
-              />
+                            {selectedPhoto.type === 'video' ? (
+                <video
+                  src={selectedPhoto.fileUrl}
+                  controls
+                  playsInline
+                  className="max-h-full max-w-full"
+                />
+              ) : (
+                <img
+                  src={selectedPhoto.fileUrl ?? selectedPhoto.thumbnailUrl}
+                  alt={selectedPhoto.title}
+                  className="max-h-full max-w-full object-contain"
+                  referrerPolicy="no-referrer"
+                />
+              )}
             </div>
             <div className="p-4 flex items-center justify-between text-white text-xs">
               <div>

@@ -629,3 +629,1336 @@ footer strong {
     max-width: 100%;
   }
 }
+
+
+/* =====================================================
+   SCHOOLVAULT — RESPONSIVE MOBILE REFINEMENT
+   Desktop layout remains intact.
+   Mobile navigation uses an accessible side drawer.
+===================================================== */
+
+/* ---------- NAVBAR ACCOUNT ---------- */
+
+.sv-mobile-menu-trigger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #e5e3dc;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #24364b;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.sv-mobile-menu-trigger:hover {
+  background: #f5f4f0;
+  border-color: #cfc8bb;
+}
+
+.sv-account {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sv-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #24364b;
+}
+
+.sv-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e5e3dc;
+  border-radius: 50%;
+  background: #edf0f2;
+  color: #24364b;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.2px;
+}
+
+.sv-account-chevron {
+  display: none;
+  color: #78818a;
+}
+
+.sv-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.sv-account-name {
+  max-width: 180px;
+  overflow: hidden;
+  color: #344356;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sv-account-role {
+  color: #78818a;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.sv-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #e5e3dc;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #596575;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.sv-logout:hover {
+  background: #f7eeee;
+  color: #985b58;
+}
+
+.sv-profile-dismiss {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.sv-profile-popover {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(290px, calc(100vw - 32px));
+  padding: 15px;
+  border: 1px solid #e5e3dc;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 0 12px 35px rgba(27, 42, 58, 0.14);
+}
+
+.sv-profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.sv-profile-avatar {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+}
+
+.sv-profile-identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.sv-profile-identity strong {
+  overflow: hidden;
+  color: #24364b;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sv-profile-identity small {
+  color: #78818a;
+  font-size: 11px;
+}
+
+.sv-profile-divider {
+  height: 1px;
+  margin: 14px 0;
+  background: #e9e6df;
+}
+
+.sv-profile-logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #985b58;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.sv-profile-logout:hover {
+  background: #f7eeee;
+}
+
+/* ---------- SIDEBAR DRAWER ELEMENTS ---------- */
+
+.sv-sidebar-mobile-header {
+  display: none;
+}
+
+.sv-sidebar-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid #e5e3dc;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #526071;
+}
+
+.sv-mobile-backdrop {
+  display: none;
+}
+
+/* Keep the existing desktop sidebar structure. */
+.sv-sidebar > .space-y-6 {
+  display: flex;
+  flex-direction: column;
+  gap: 27px !important;
+}
+
+.sv-sidebar-mobile-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sv-sidebar-mobile-brand img {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e5e3dc;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.sv-sidebar-mobile-brand > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sv-sidebar-mobile-brand strong {
+  color: #24364b;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+
+.sv-sidebar-mobile-brand span {
+  color: #9a7959;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+/* ---------- TABLET ---------- */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sv-navbar-content {
+    gap: 14px;
+  }
+
+  .sv-navbar-actions {
+    gap: 9px;
+  }
+
+  .sv-account-name {
+    max-width: 125px;
+  }
+
+  .sv-create-button {
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+}
+
+/* ---------- MOBILE ---------- */
+
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    overflow-x: clip;
+  }
+
+  /* Compact header */
+  .sv-navbar {
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.98);
+  }
+
+  .sv-navbar-inner {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .sv-navbar-content {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .sv-mobile-menu-trigger {
+    display: inline-flex;
+  }
+
+  .sv-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .sv-brand-logo {
+    width: 39px;
+    height: 39px;
+    min-width: 39px;
+    padding: 1px;
+  }
+
+  .sv-brand-copy {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .sv-brand-name {
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+
+  .sv-brand-caption {
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .sv-top-navigation {
+    display: none;
+  }
+
+  .sv-navbar-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto;
+    margin-left: auto;
+    gap: 8px;
+  }
+
+  .sv-create-button {
+    display: inline-flex;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0;
+    border-radius: 7px;
+  }
+
+  .sv-create-button span {
+    display: none;
+  }
+
+  .sv-viewer-indicator {
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sv-viewer-indicator span {
+    display: none;
+  }
+
+  .sv-account {
+    gap: 0;
+  }
+
+  .sv-account-trigger {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    border: 1px solid #e5e3dc;
+    border-radius: 7px;
+    background: #ffffff;
+  }
+
+  .sv-account-avatar {
+    width: 31px;
+    height: 31px;
+    flex-basis: 31px;
+    font-size: 10px;
+  }
+
+  .sv-account-chevron {
+    display: block;
+  }
+
+  .sv-account-meta,
+  .sv-account > .sv-logout {
+    display: none;
+  }
+
+  .sv-profile-popover {
+    top: calc(100% + 9px);
+    right: 0;
+  }
+
+  /* Main content takes the full mobile width. */
+  #root > .min-h-screen > .max-w-7xl {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: 16px 14px 28px;
+  }
+
+  main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  main > .space-y-6 {
+    gap: 14px !important;
+  }
+
+  main > .space-y-6 > .bg-white:first-child {
+    padding: 20px 17px !important;
+    border-radius: 8px !important;
+  }
+
+  main h1 {
+    font-size: clamp(23px, 6vw, 27px) !important;
+    line-height: 1.25;
+    letter-spacing: -0.6px !important;
+  }
+
+  main h2 {
+    font-size: 20px !important;
+    line-height: 1.3;
+  }
+
+  main p {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  /* One-column content cards. */
+  main .grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  main .grid > * {
+    min-width: 0;
+  }
+
+  main .overflow-x-auto {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  main table {
+    min-width: 560px;
+  }
+
+  /* Mobile drawer. */
+  .sv-mobile-backdrop.is-open {
+    position: fixed;
+    z-index: 59;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(20, 31, 43, 0.42);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  aside.sv-sidebar {
+    position: fixed;
+    z-index: 60;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: min(86vw, 330px) !important;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh !important;
+    max-height: 100dvh;
+    flex: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 13px 20px !important;
+    padding-top: max(16px, var(--sv-safe-top)) !important;
+    padding-bottom: max(20px, var(--sv-safe-bottom)) !important;
+    border: 1px solid #e5e3dc !important;
+    border-left: 0 !important;
+    border-radius: 0 12px 12px 0;
+    background: #ffffff !important;
+    box-shadow: 12px 0 35px rgba(20, 31, 43, 0.13);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform 220ms ease,
+      visibility 220ms ease;
+    will-change: transform;
+  }
+
+  aside.sv-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .sv-sidebar-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 54px;
+    margin-bottom: 22px;
+    padding: 0 3px 14px;
+    border-bottom: 1px solid #e9e6df;
+  }
+
+  .sv-sidebar > .space-y-6 {
+    display: flex;
+    flex-direction: column;
+    gap: 23px !important;
+  }
+
+  aside.sv-sidebar > div:first-child {
+    min-width: 0;
+  }
+
+  aside.sv-sidebar > div:last-child {
+    display: block;
+    margin-top: 25px;
+    padding: 16px 9px 0 !important;
+  }
+
+  aside.sv-sidebar nav {
+    gap: 3px !important;
+  }
+
+  aside.sv-sidebar nav button {
+    min-height: 44px;
+    padding: 10px 11px !important;
+    font-size: 13px !important;
+  }
+
+  aside.sv-sidebar nav button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  aside.sv-sidebar > .space-y-6 > div > div:first-child {
+    margin-bottom: 9px;
+    font-size: 10px !important;
+  }
+
+  /* Keep toast clear of device safe areas. */
+  #root .fixed.bottom-6.right-6 {
+    right: 14px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 14px;
+    width: auto;
+    max-width: 420px;
+    margin-left: auto;
+    font-size: 12px;
+  }
+
+  /* Comfortable form controls. */
+  main input,
+  main select,
+  main textarea {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  main button {
+    touch-action: manipulation;
+  }
+
+  /* Avoid modal overflow on short screens. */
+  .fixed.inset-0 {
+    padding: 12px;
+    overflow-y: auto;
+  }
+
+  .fixed.inset-0 > div,
+  [role="dialog"] {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+
+  footer {
+    padding-right: 14px !important;
+    padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    padding-left: 14px !important;
+    text-align: center;
+  }
+
+  footer .flex {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 10px;
+  }
+}
+
+/* ---------- REDUCED MOTION ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-sidebar,
+  .sv-mobile-backdrop,
+  .sv-profile-popover,
+  .sv-mobile-menu-trigger {
+    scroll-behavior: auto;
+    transition: none !important;
+  }
+}
+
+/* Keep the mobile drawer header horizontal despite legacy sidebar rules. */
+@media (max-width: 767px) {
+  aside.sv-sidebar > .sv-sidebar-mobile-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    grid-template-columns: none !important;
+  }
+
+  aside.sv-sidebar > .sv-sidebar-mobile-header
+    .sv-sidebar-mobile-brand > div > strong {
+    color: #24364b !important;
+    font-size: 16px !important;
+    font-weight: 750 !important;
+    letter-spacing: -0.3px !important;
+    text-transform: none !important;
+  }
+
+  aside.sv-sidebar > .sv-sidebar-mobile-header
+    .sv-sidebar-mobile-brand > div > span {
+    color: #9a7959 !important;
+    font-size: 8px !important;
+    font-weight: 750 !important;
+    letter-spacing: 1px !important;
+    text-transform: none !important;
+  }
+}
+
+
+/* =====================================================
+   AREA AMAN PERANGKAT (status bar, kamera, gesture bar)
+   Di Android 15+ halaman digambar sampai ke tepi layar,
+   jadi header dan tombol bawah harus diberi jarak sendiri.
+   Di browser desktop semua nilainya 0, tampilan tidak berubah.
+   ===================================================== */
+
+:root {
+  --sv-safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sv-safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --sv-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --sv-safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+}
+
+.sv-navbar {
+  padding-top: var(--sv-safe-top);
+  padding-right: var(--sv-safe-right);
+  padding-left: var(--sv-safe-left);
+}
+
+@media (max-width: 767px) {
+  /* Jendela pop-up tidak boleh tertutup status bar atau gesture bar. */
+  .fixed.inset-0 {
+    padding-top: max(12px, var(--sv-safe-top));
+    padding-bottom: max(12px, var(--sv-safe-bottom));
+  }
+
+  .fixed.inset-0 > div,
+  [role="dialog"] {
+    max-height: calc(100dvh - var(--sv-safe-top) - var(--sv-safe-bottom) - 24px);
+  }
+
+  /* Filter: pencarian dan kategori satu baris penuh, status dan tahun berdampingan. */
+  .sv-filter-grid.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sv-filter-grid > :first-child,
+  .sv-filter-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  main .sv-filter-grid select {
+    font-size: 13px;
+  }
+
+  /* Tab status: tiga tombol sama lebar dan tidak patah baris. */
+  .sv-status-tabs {
+    width: 100%;
+  }
+
+  .sv-status-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-right: 6px;
+    padding-left: 6px;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+
+/* =========================================================
+   SCHOOLVAULT — MOBILE APPLICATION REFINEMENT
+   Version: 1.0
+   Purpose:
+   - Dedicated Android layout
+   - Stable mobile navigation
+   - Safe-area support
+   - Preserve existing desktop styles
+   ========================================================= */
+
+/* ---------- APPLICATION FOUNDATION ---------- */
+
+.sv-app-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--sv-paper);
+  color: var(--sv-text);
+}
+
+.sv-workspace-layout {
+  align-items: flex-start;
+}
+
+.sv-main-content {
+  min-width: 0;
+  width: 100%;
+}
+
+/* ---------- MOBILE NAVIGATION DEFAULT ---------- */
+
+.sv-mobile-tabbar {
+  display: none;
+}
+
+.sv-mobile-tab {
+  border: 0;
+  background: transparent;
+}
+
+/* =========================================================
+   ANDROID / SMALL SCREEN
+   ========================================================= */
+
+@media (max-width: 767px) {
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    overflow-x: clip;
+  }
+
+  body {
+    background: var(--sv-paper);
+  }
+
+  /* ---------- TOP APP BAR ---------- */
+
+  .sv-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding-top: var(--sv-safe-top);
+    background: rgba(255, 255, 255, 0.98);
+    border-bottom: 1px solid #e5e3dc;
+    box-shadow: 0 1px 3px rgba(36, 54, 75, 0.035);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .sv-navbar-inner {
+    width: 100%;
+    max-width: none;
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .sv-navbar-content {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    min-height: 62px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  /* The bottom bar replaces the mobile hamburger here. */
+
+  .sv-mobile-menu-trigger {
+    display: none !important;
+  }
+
+  /* ---------- BRAND ---------- */
+
+  .sv-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .sv-brand-logo {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 1px;
+    border-radius: 50%;
+  }
+
+  .sv-brand-copy {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .sv-brand-name {
+    font-size: 17px;
+    line-height: 1.1;
+    letter-spacing: -0.55px;
+    white-space: nowrap;
+  }
+
+  .sv-brand-caption {
+    font-size: 7px;
+    letter-spacing: 0.85px;
+    white-space: nowrap;
+  }
+
+  /* ---------- ACTION AREA ---------- */
+
+  .sv-top-navigation {
+    display: none !important;
+  }
+
+  .sv-navbar-actions {
+    display: flex !important;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto !important;
+    min-width: 0;
+    margin-left: auto;
+    gap: 8px;
+  }
+
+  .sv-create-button {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: auto !important;
+    min-width: 64px;
+    min-height: 39px;
+    padding: 0 10px !important;
+    border: 1px solid var(--sv-navy);
+    border-radius: 7px;
+    background: var(--sv-navy) !important;
+    color: #ffffff !important;
+    font-size: 12px;
+    font-weight: 650;
+    box-shadow: none;
+  }
+
+  .sv-create-button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .sv-create-button span {
+    display: inline !important;
+  }
+
+  .sv-create-button:active {
+    background: var(--sv-navy-dark) !important;
+    transform: scale(0.97);
+  }
+
+  .sv-viewer-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 39px;
+    height: 39px;
+    padding: 0;
+    border: 1px solid var(--sv-border);
+    border-radius: 7px;
+    background: #ffffff;
+  }
+
+  .sv-viewer-indicator span {
+    display: none;
+  }
+
+  /* ---------- ACCOUNT ---------- */
+
+  .sv-account {
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  .sv-account-meta,
+  .sv-account > .sv-logout {
+    display: none !important;
+  }
+
+  .sv-account-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 39px;
+    height: 39px;
+    min-width: 39px;
+    min-height: 39px;
+    padding: 0;
+    border: 1px solid var(--sv-border);
+    border-radius: 7px;
+    background: #ffffff;
+  }
+
+  .sv-account-avatar {
+    width: 29px;
+    height: 29px;
+    flex-basis: 29px;
+    font-size: 10px;
+  }
+
+  .sv-account-chevron {
+    display: none !important;
+  }
+
+  .sv-profile-popover {
+    top: calc(100% + 9px);
+    right: 0;
+    width: min(280px, calc(100vw - 26px));
+  }
+
+  /* ---------- WORKSPACE ---------- */
+
+  #root .sv-app-root {
+    min-height: 100dvh;
+    padding-bottom: calc(72px + var(--sv-safe-bottom));
+  }
+
+  #root .sv-workspace-layout {
+    display: block !important;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 15px 13px 22px;
+  }
+
+  #root .sv-main-content {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sv-main-content > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* ---------- DASHBOARD INTRODUCTION ---------- */
+
+  .sv-dashboard-hero {
+    padding: 19px 15px !important;
+    border: 1px solid var(--sv-border) !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .sv-dashboard-hero h1 {
+    margin-top: 5px;
+    font-size: clamp(23px, 6vw, 27px) !important;
+    line-height: 1.22;
+    letter-spacing: -0.8px !important;
+  }
+
+  .sv-dashboard-hero p {
+    margin-top: 8px;
+    color: #687482;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .sv-dashboard-hero .flex.flex-col.md\:flex-row {
+    gap: 12px;
+  }
+
+  /* The top action button replaces the duplicate dashboard CTA. */
+
+  .sv-dashboard-create-button {
+    display: none !important;
+  }
+
+  /* ---------- SEARCH AND FILTER ---------- */
+
+  .sv-filter-grid.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .sv-filter-grid > :first-child,
+  .sv-filter-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .sv-dashboard-hero input,
+  .sv-dashboard-hero select,
+  .sv-main-content input,
+  .sv-main-content select,
+  .sv-main-content textarea {
+    min-width: 0;
+    min-height: 43px;
+    font-size: 13px;
+    border-radius: 7px;
+  }
+
+  .sv-dashboard-hero input {
+    padding-left: 37px;
+  }
+
+  .sv-dashboard-hero select {
+    padding-right: 25px;
+  }
+
+  /* ---------- STATUS TABS ---------- */
+
+  .sv-status-tabs {
+    display: flex;
+    width: 100%;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 8px;
+    background: #e9ecee;
+  }
+
+  .sv-status-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 38px;
+    padding: 5px 3px;
+    border-radius: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .sv-status-tabs button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* ---------- ARCHIVE CARDS ---------- */
+
+  .sv-main-content .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .sv-main-content .grid > * {
+    min-width: 0;
+  }
+
+  .sv-main-content .group.bg-white {
+    padding: 15px !important;
+    border-radius: 9px;
+    box-shadow: none;
+  }
+
+  .sv-main-content .group h3 {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .sv-main-content .group p {
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  /* ---------- TABLES AND DOCUMENTS ---------- */
+
+  .sv-main-content .overflow-x-auto {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sv-main-content table {
+    min-width: 560px;
+  }
+
+  /* ---------- SIDEBAR DRAWER ---------- */
+
+  aside.sv-sidebar {
+    width: min(86vw, 330px) !important;
+    max-width: 330px;
+  }
+
+  /* ---------- MOBILE BOTTOM NAVIGATION ---------- */
+
+  .sv-mobile-tabbar {
+    position: fixed;
+    z-index: 50;
+    right: 0;
+    bottom: 0;
+    left: 0;
+
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    width: 100%;
+    min-height: 62px;
+
+    padding: 5px 8px;
+    padding-bottom: max(5px, var(--sv-safe-bottom));
+
+    border-top: 1px solid #e5e3dc;
+    background: rgba(255, 255, 255, 0.98);
+
+    box-shadow: 0 -3px 12px rgba(36, 54, 75, 0.035);
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .sv-mobile-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+
+    min-width: 0;
+    min-height: 50px;
+    padding: 4px 2px;
+
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+
+    color: #87909a;
+    font-family: var(--sv-font-sans);
+    font-size: 10px;
+    font-weight: 550;
+
+    transition:
+      color 150ms ease,
+      background 150ms ease;
+  }
+
+  .sv-mobile-tab svg {
+    flex: 0 0 auto;
+  }
+
+  .sv-mobile-tab span {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sv-mobile-tab.active {
+    color: var(--sv-navy);
+    background: #f0f2f3;
+    font-weight: 750;
+  }
+
+  .sv-mobile-tab:active {
+    background: #e8ebed;
+  }
+
+  .sv-mobile-tab:focus-visible {
+    outline: 2px solid var(--sv-bronze);
+    outline-offset: -2px;
+  }
+
+  /* ---------- TOAST ---------- */
+
+  #root .fixed.bottom-6.right-6 {
+    right: 12px;
+    bottom: calc(76px + var(--sv-safe-bottom));
+    left: 12px;
+    width: auto;
+    max-width: 420px;
+    margin-left: auto;
+    font-size: 12px;
+  }
+
+  /* ---------- MODALS ---------- */
+
+  .fixed.inset-0 {
+    padding-top: max(12px, var(--sv-safe-top));
+    padding-right: 12px;
+    padding-bottom: max(12px, var(--sv-safe-bottom));
+    padding-left: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .fixed.inset-0 > div,
+  [role="dialog"] {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(
+      100dvh -
+      var(--sv-safe-top) -
+      var(--sv-safe-bottom) -
+      24px
+    );
+    overflow-y: auto;
+  }
+
+  /* ---------- FOOTER ---------- */
+
+  #root .sv-app-root > footer {
+    display: none;
+  }
+
+  /* ---------- ACCESSIBILITY ---------- */
+
+  .sv-mobile-tab,
+  .sv-create-button,
+  .sv-account-trigger {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+}
+
+/* =========================================================
+   VERY SMALL ANDROID SCREENS
+   ========================================================= */
+
+@media (max-width: 360px) {
+
+  .sv-navbar-inner {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .sv-navbar-content {
+    gap: 6px;
+  }
+
+  .sv-brand {
+    gap: 6px;
+  }
+
+  .sv-brand-logo {
+    width: 33px;
+    height: 33px;
+    min-width: 33px;
+  }
+
+  .sv-brand-name {
+    font-size: 15px;
+  }
+
+  .sv-brand-caption {
+    font-size: 6px;
+    letter-spacing: 0.6px;
+  }
+
+  .sv-create-button {
+    min-width: 57px;
+    padding-right: 7px !important;
+    padding-left: 7px !important;
+  }
+
+  .sv-account-trigger {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  #root .sv-workspace-layout {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+}

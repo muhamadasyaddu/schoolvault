@@ -150,7 +150,7 @@
   .auth-page > .auth-aside {
     justify-content: center;
     min-height: 128px !important;
-    padding-top: calc(env(safe-area-inset-top, 0px) + 22px) !important;
+    padding-top: calc(var(--sv-safe-top) + 22px) !important;
     padding-bottom: 22px !important;
   }
 

@@ -15,7 +15,7 @@ interface CreateEventModalProps {
   currentUser: User;
   onCreateEvent: (
     newEvent: Omit<EventItem, 'id' | 'createdAt' | 'documents' | 'media'>
-  ) => void;
+   ) => Promise<boolean> | void;
 }
 
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
@@ -46,7 +46,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Semua Hooks harus dipanggil sebelum conditional return.
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!title.trim()) return;
@@ -70,7 +70,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const academicYear = `${year}/${year + 1}`;
 
     // Kirim data kegiatan ke komponen utama.
-    onCreateEvent({
+    const saved = await onCreateEvent({
       title: title.trim(),
       description:
         description.trim() ||
@@ -92,7 +92,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       createdBy: currentUser.name,
     });
 
-    onClose();
+    if (saved !== false) onClose();
   };
 
   return (

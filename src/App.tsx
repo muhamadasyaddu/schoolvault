@@ -4,20 +4,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import type {
-  EventItem,
-  User,
-  DocumentItem,
-  MediaItem,
-  Category,
-  AuditLog,
-  EventStatus,
-} from './types';
-import {
-  INITIAL_CATEGORIES,
-  INITIAL_EVENTS,
-  INITIAL_AUDIT_LOGS,
-} from './data/mockData';
+import type { EventItem, User, DocumentItem, DocumentVersion } from './types';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { EventCard } from './components/EventCard';
@@ -30,13 +17,18 @@ import { AuditLogView } from './components/AuditLogView';
 import { RecycleBinView } from './components/RecycleBinView';
 import { CategoriesView } from './components/CategoriesView';
 import { AccountApprovalView } from './components/admin/AccountApprovalView';
-import { api } from './lib/api';
+import { api, describeError, API_HOST } from './lib/api';
+import { openFile } from './lib/files';
+import { useArchive } from './hooks/useArchive';
 import { CreateEventModal } from './components/modals/CreateEventModal';
 import { UploadDocumentModal } from './components/modals/UploadDocumentModal';
+import type { UploadDocumentInput } from './components/modals/UploadDocumentModal';
 import { VersionHistoryModal } from './components/modals/VersionHistoryModal';
+import type { NewVersionInput } from './components/modals/VersionHistoryModal';
 import { MediaUploadModal } from './components/modals/MediaUploadModal';
+import type { MediaUploadInput } from './components/modals/MediaUploadModal';
 import { DocumentPreviewModal } from './components/modals/DocumentPreviewModal';
-import { Search, Plus, Sparkles } from 'lucide-react';
+import { Search, Plus, Sparkles, RefreshCw } from 'lucide-react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/authContext';
 import { AuthPage } from './components/auth/AuthPage';
@@ -47,43 +39,14 @@ interface WorkspaceProps {
 }
 
 function Workspace({ currentUser, onLogout }: WorkspaceProps) {
-  // Data state (pengguna aktif datang dari autentikasi backend)
-  const [events, setEvents] = useState<EventItem[]>(() => {
-    const saved = localStorage.getItem('schoolvault_events');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return INITIAL_EVENTS;
-      }
-    }
-    return INITIAL_EVENTS;
-  });
+  const isAdmin = currentUser.role === 'super_admin' || currentUser.role === 'admin_arsip';
 
-  const [categories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
-    const saved = localStorage.getItem('schoolvault_audit');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return INITIAL_AUDIT_LOGS;
-      }
-    }
-    return INITIAL_AUDIT_LOGS;
-  });
-
-  // Sync to local storage
-  useEffect(() => {
-    localStorage.setItem('schoolvault_events', JSON.stringify(events));
-  }, [events]);
-
-  useEffect(() => {
-    localStorage.setItem('schoolvault_audit', JSON.stringify(auditLogs));
-  }, [auditLogs]);
+  // Seluruh data arsip dibaca dari server (satu database MySQL untuk web dan Android).
+  const { events, categories, auditLogs, loading, loadError, syncedAt, reload } = useArchive(isAdmin);
 
   // Navigation & view states
-    const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   // Jumlah permohonan akun yang menunggu (hanya relevan untuk Super Admin).
   const [pendingAccounts, setPendingAccounts] = useState(0);
@@ -128,311 +91,173 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Helper to append audit log
-  const recordAudit = (
-    action: AuditLog['action'],
-    entityType: AuditLog['entityType'],
-    entityId: string,
-    entityTitle: string,
-    description: string
-  ) => {
-    const now = new Date();
-    const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate()
-    ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
-
-    const newLog: AuditLog = {
-      id: `AUD-${Date.now().toString().slice(-5)}`,
-      userId: currentUser.id,
-      userName: currentUser.name,
-      userRole: currentUser.role,
-      action,
-      entityType,
-      entityId,
-      entityTitle,
-      description,
-      ipAddress: '192.168.10.45',
-      timestamp,
-    };
-
-    setAuditLogs((prev) => [newLog, ...prev]);
-  };
-
   // Selected event object
   const selectedEvent = events.find((e) => e.id === selectedEventId) || null;
 
-  // Actions
-  const handleCreateEvent = (
-    newEventData: Omit<EventItem, 'id' | 'createdAt' | 'documents' | 'media'>
-  ) => {
-    const nextNum = events.length + 1;
-    const yearStr = newEventData.year.toString();
-    const newId = `EVT-${yearStr}-${String(nextNum).padStart(5, '0')}`;
-
-    const newEvent: EventItem = {
-      ...newEventData,
-      id: newId,
-      createdAt: new Date().toISOString().slice(0, 10),
-      documents: [],
-      media: [],
-    };
-
-    setEvents((prev) => [newEvent, ...prev]);
-    recordAudit('CREATE', 'EVENT', newId, newEvent.title, `Membuat kegiatan baru ${newId}`);
-    showToast(`Kegiatan "${newEvent.title}" (${newId}) berhasil dibuat sebagai draf.`);
-    setSelectedEventId(newId);
+  /** ID database sebuah kegiatan berdasarkan kodenya. */
+  const dbIdOf = (eventCode: string): number => {
+    const id = events.find((e) => e.id === eventCode)?.dbId;
+    if (id === undefined) {
+      throw new Error('Kegiatan tidak ditemukan. Muat ulang data lalu coba lagi.');
+    }
+    return id;
   };
 
-  const handleUploadDocument = (docData: {
-    title: string;
-    docType: DocumentItem['docType'];
-    description: string;
-    changeNote: string;
-    visibility: DocumentItem['visibility'];
-    fileName: string;
-    fileSize: string;
-  }) => {
-    if (!uploadDocEventId) return;
-    const targetEvent = events.find((e) => e.id === uploadDocEventId);
-    if (!targetEvent) return;
+  const titleOf = (eventCode: string): string =>
+    events.find((e) => e.id === eventCode)?.title ?? eventCode;
 
-    const docId = `DOC-${Date.now().toString().slice(-6)}`;
-    const now = new Date().toISOString().slice(0, 10);
-    const timeNow = `${now} ${new Date().toLocaleTimeString().slice(0, 5)}`;
-
-    const newDoc: DocumentItem = {
-      id: docId,
-      eventId: uploadDocEventId,
-      category: docData.docType,
-      title: docData.title,
-      docType: docData.docType,
-      description: docData.description,
-      currentVersion: 1,
-      uploadedBy: currentUser.name,
-      status: 'APPROVED',
-      visibility: docData.visibility,
-      createdAt: now,
-      updatedAt: now,
-      versions: [
-        {
-          id: `VER-${Date.now().toString().slice(-4)}`,
-          documentId: docId,
-          versionNumber: 1,
-          fileName: docData.fileName,
-          fileSize: docData.fileSize,
-          uploadedBy: currentUser.name,
-          uploadedAt: timeNow,
-          changeNote: docData.changeNote,
-        },
-      ],
-    };
-
-    setEvents((prev) =>
-      prev.map((evt) =>
-        evt.id === uploadDocEventId
-          ? { ...evt, documents: [...evt.documents, newDoc] }
-          : evt
-      )
-    );
-
-    recordAudit(
-      'UPLOAD',
-      'DOCUMENT',
-      docId,
-      docData.title,
-      `Mengunggah dokumen ${docData.docType} untuk kegiatan ${targetEvent.title}`
-    );
-    showToast(`Dokumen "${docData.title}" berhasil diunggah.`);
-    setUploadDocEventId(null);
-  };
-
-  const handleAddVersion = (
-    docId: string,
-    newVer: { fileName: string; fileSize: string; changeNote: string }
-  ) => {
-    let updatedDocRef: DocumentItem | null = null;
-    const now = new Date();
-    const timeNow = `${now.toISOString().slice(0, 10)} ${String(now.getHours()).padStart(
-      2,
-      '0'
-    )}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-    setEvents((prev) =>
-      prev.map((evt) => {
-        const docIndex = evt.documents.findIndex((d) => d.id === docId);
-        if (docIndex === -1) return evt;
-
-        const targetDoc = evt.documents[docIndex];
-        const nextVersionNum = targetDoc.versions.length + 1;
-
-        const newVersionItem = {
-          id: `VER-${Date.now().toString().slice(-4)}`,
-          documentId: docId,
-          versionNumber: nextVersionNum,
-          fileName: newVer.fileName,
-          fileSize: newVer.fileSize,
-          uploadedBy: currentUser.name,
-          uploadedAt: timeNow,
-          changeNote: newVer.changeNote,
-        };
-
-        const updatedDoc: DocumentItem = {
-          ...targetDoc,
-          currentVersion: nextVersionNum,
-          updatedAt: now.toISOString().slice(0, 10),
-          versions: [...targetDoc.versions, newVersionItem],
-        };
-
-        updatedDocRef = updatedDoc;
-
-        const newDocs = [...evt.documents];
-        newDocs[docIndex] = updatedDoc;
-        return { ...evt, documents: newDocs };
-      })
-    );
-
-    if (updatedDocRef) {
-      setVersionHistoryDoc(updatedDocRef);
-      recordAudit(
-        'UPDATE',
-        'DOCUMENT',
-        docId,
-        (updatedDocRef as DocumentItem).title,
-        `Memperbarui versi dokumen ke V${(updatedDocRef as DocumentItem).currentVersion}: ${newVer.changeNote}`
-      );
-      showToast(`Versi baru (V${(updatedDocRef as DocumentItem).currentVersion}) berhasil disimpan.`);
+  /** Menjalankan aksi ke server; kegagalan ditampilkan sebagai pemberitahuan. */
+  const run = async (action: () => Promise<void>): Promise<boolean> => {
+    try {
+      await action();
+      return true;
+    } catch (err) {
+      showToast(describeError(err));
+      return false;
     }
   };
 
-  const handleUploadMedia = (
-    mediaData: Omit<MediaItem, 'id' | 'eventId' | 'uploadedBy' | 'createdAt'>
+  // ------------------------------------------------------------------ Aksi
+
+  const handleCreateEvent = (
+    data: Omit<EventItem, 'id' | 'createdAt' | 'documents' | 'media'>
+  ): Promise<boolean> =>
+    run(async () => {
+      const created = await api.createEvent({
+        title: data.title,
+        description: data.description,
+        category_id: Number(data.categoryId),
+        start_date: data.startDate,
+        end_date: data.endDate,
+        location: data.location,
+        organizer: data.organizer,
+        responsible_person: data.responsiblePerson,
+        visibility: data.visibility,
+        tags: data.tags,
+      });
+      await reload({ silent: true });
+      setSelectedEventId(created.id);
+      showToast(`Kegiatan "${created.title}" (${created.id}) berhasil dibuat sebagai draf.`);
+    });
+
+  const handleUploadDocument = (input: UploadDocumentInput): Promise<boolean> =>
+    run(async () => {
+      if (!uploadDocEventId) throw new Error('Kegiatan tidak dipilih.');
+
+      const form = new FormData();
+      form.append('file', input.file);
+      form.append('title', input.title);
+      form.append('doc_type', input.docType);
+      form.append('description', input.description);
+      form.append('visibility', input.visibility);
+      form.append('change_note', input.changeNote);
+
+      await api.uploadDocument(dbIdOf(uploadDocEventId), form);
+      await reload({ silent: true });
+      setUploadDocEventId(null);
+      showToast(`Dokumen "${input.title}" berhasil diunggah.`);
+    });
+
+  const handleAddVersion = (docId: string, input: NewVersionInput): Promise<boolean> =>
+    run(async () => {
+      const eventCode = events.find((e) => e.documents.some((d) => d.id === docId))?.id;
+      if (!eventCode) throw new Error('Dokumen tidak ditemukan. Muat ulang data lalu coba lagi.');
+
+      const form = new FormData();
+      form.append('file', input.file);
+      form.append('change_note', input.changeNote);
+
+      await api.addDocumentVersion(Number(docId), form);
+      const fresh = await api.getDocument(Number(docId), eventCode);
+      await reload({ silent: true });
+      setVersionHistoryDoc(fresh);
+      showToast(`Versi baru (V${fresh.currentVersion}) berhasil disimpan.`);
+    });
+
+  const handleUploadMedia = (input: MediaUploadInput): Promise<boolean> =>
+    run(async () => {
+      if (!uploadMediaEventId) throw new Error('Kegiatan tidak dipilih.');
+
+      const form = new FormData();
+      form.append('file', input.file);
+      form.append('title', input.title);
+      form.append('description', input.description);
+      form.append('photographer', input.photographer);
+      if (input.capturedAt) form.append('captured_at', input.capturedAt);
+
+      await api.uploadMedia(dbIdOf(uploadMediaEventId), form);
+      await reload({ silent: true });
+      setUploadMediaEventId(null);
+      showToast(`Dokumentasi "${input.title}" berhasil diunggah.`);
+    });
+
+  const handleSubmitForReview = (eventId: string) =>
+    run(async () => {
+      await api.submitEvent(dbIdOf(eventId));
+      await reload({ silent: true });
+      showToast('Kegiatan berhasil diajukan untuk verifikasi pengarsipan resmi.');
+    });
+
+  const handleApproveEvent = (eventId: string) =>
+    run(async () => {
+      await api.approveEvent(dbIdOf(eventId));
+      await reload({ silent: true });
+      showToast(`Kegiatan "${titleOf(eventId)}" resmi disahkan dan diarsipkan!`);
+    });
+
+  const handleRejectEventWithReason = (eventId: string, reason: string) =>
+    run(async () => {
+      await api.rejectEvent(dbIdOf(eventId), reason);
+      await reload({ silent: true });
+      showToast('Kegiatan dikembalikan ke panitia dengan catatan revisi.');
+    });
+
+  const handleDeleteEvent = (eventId: string) =>
+    run(async () => {
+      await api.trashEvent(dbIdOf(eventId));
+      await reload({ silent: true });
+      setSelectedEventId(null);
+      showToast('Kegiatan dipindahkan ke Recycle Bin.');
+    });
+
+  const handleRestoreEvent = (eventId: string) =>
+    run(async () => {
+      await api.restoreEvent(dbIdOf(eventId));
+      await reload({ silent: true });
+      showToast('Kegiatan berhasil dipulihkan dari Recycle Bin.');
+    });
+
+  const handlePermanentDelete = (eventId: string) =>
+    run(async () => {
+      await api.forceDeleteEvent(dbIdOf(eventId));
+      await reload({ silent: true });
+      showToast('Arsip telah dihapus permanen.');
+    });
+
+  /** Tautan unduhan berumur pendek, jadi diminta baru setiap kali berkas dibuka. */
+  const handleOpenDocumentFile = async (
+    doc: DocumentItem,
+    version: DocumentVersion,
+    mode: 'download' | 'preview'
   ) => {
-    if (!uploadMediaEventId) return;
-    const mediaId = `MED-${Date.now().toString().slice(-5)}`;
-    const newMedia: MediaItem = {
-      ...mediaData,
-      id: mediaId,
-      eventId: uploadMediaEventId,
-      uploadedBy: currentUser.name,
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
+    try {
+      const fresh = await api.getDocument(Number(doc.id), doc.eventId);
+      const target =
+        fresh.versions.find((v) => v.id === version.id) ?? fresh.versions[fresh.versions.length - 1];
+      const url = mode === 'preview' ? (target?.previewUrl ?? target?.downloadUrl) : target?.downloadUrl;
 
-    setEvents((prev) =>
-      prev.map((evt) =>
-        evt.id === uploadMediaEventId ? { ...evt, media: [...evt.media, newMedia] } : evt
-      )
-    );
-
-    recordAudit('UPLOAD', 'MEDIA', mediaId, mediaData.title, `Mengunggah media untuk kegiatan ${uploadMediaEventId}`);
-    showToast(`Dokumentasi "${mediaData.title}" berhasil diunggah.`);
-    setUploadMediaEventId(null);
-  };
-
-  const handleSubmitForReview = (eventId: string) => {
-    setEvents((prev) =>
-      prev.map((evt) =>
-        evt.id === eventId
-          ? { ...evt, status: 'PENDING_REVIEW' as EventStatus, rejectionReason: undefined }
-          : evt
-      )
-    );
-    const evt = events.find((e) => e.id === eventId);
-    recordAudit('UPDATE', 'EVENT', eventId, evt?.title || eventId, 'Mengajukan kegiatan ke antrean verifikasi admin');
-    showToast('Kegiatan berhasil diajukan untuk verifikasi pengarsipan resmi.');
-  };
-
-  const handleApproveEvent = (eventId: string) => {
-    const now = new Date().toISOString().slice(0, 10);
-    setEvents((prev) =>
-      prev.map((evt) =>
-        evt.id === eventId
-          ? {
-              ...evt,
-              status: 'APPROVED' as EventStatus,
-              approvedAt: now,
-              approvedBy: currentUser.name,
-              rejectionReason: undefined,
-            }
-          : evt
-      )
-    );
-    const evt = events.find((e) => e.id === eventId);
-    recordAudit(
-      'VERIFY_APPROVE',
-      'EVENT',
-      eventId,
-      evt?.title || eventId,
-      'Menyetujui dan mengesahkan sebagai Arsip Resmi Sekolah'
-    );
-    showToast(`Kegiatan "${evt?.title || eventId}" resmi disahkan dan diarsipkan!`);
-  };
-
-  const handleRejectEventWithReason = (eventId: string, reason: string) => {
-    setEvents((prev) =>
-      prev.map((evt) =>
-        evt.id === eventId
-          ? { ...evt, status: 'REVISION' as EventStatus, rejectionReason: reason }
-          : evt
-      )
-    );
-    const evt = events.find((e) => e.id === eventId);
-    recordAudit(
-      'VERIFY_REJECT',
-      'EVENT',
-      eventId,
-      evt?.title || eventId,
-      `Mengembalikan kegiatan untuk revisi: "${reason}"`
-    );
-    showToast('Kegiatan dikembalikan ke panitia dengan catatan revisi.');
-  };
-
-  const handleDeleteEvent = (eventId: string) => {
-    const now = new Date().toISOString().slice(0, 10);
-    setEvents((prev) =>
-      prev.map((evt) =>
-        evt.id === eventId
-          ? { ...evt, isDeleted: true, status: 'TRASH' as EventStatus, deletedAt: now }
-          : evt
-      )
-    );
-    const evt = events.find((e) => e.id === eventId);
-    recordAudit('DELETE', 'EVENT', eventId, evt?.title || eventId, 'Memindahkan kegiatan ke Recycle Bin');
-    showToast('Kegiatan dipindahkan ke Recycle Bin.');
-    setSelectedEventId(null);
-  };
-
-  const handleRestoreEvent = (eventId: string) => {
-    setEvents((prev) =>
-      prev.map((evt) =>
-        evt.id === eventId
-          ? { ...evt, isDeleted: false, status: 'APPROVED' as EventStatus, deletedAt: undefined }
-          : evt
-      )
-    );
-    const evt = events.find((e) => e.id === eventId);
-    recordAudit('RESTORE', 'EVENT', eventId, evt?.title || eventId, 'Memulihkan arsip dari Recycle Bin');
-    showToast('Kegiatan berhasil dipulihkan dari Recycle Bin.');
-  };
-
-  const handlePermanentDelete = (eventId: string) => {
-    const evt = events.find((e) => e.id === eventId);
-    setEvents((prev) => prev.filter((e) => e.id !== eventId));
-    recordAudit(
-      'DELETE',
-      'EVENT',
-      eventId,
-      evt?.title || eventId,
-      'Menghapus kegiatan secara permanen dari server'
-    );
-    showToast('Arsip telah dihapus permanen.');
+      if (!url) throw new Error('Berkas tidak tersedia.');
+      await openFile(url, mode);
+    } catch (err) {
+      showToast(describeError(err));
+    }
   };
 
   // Filtered active events for the main dashboard
   const activeEvents = events.filter((e) => !e.isDeleted);
   const pendingCount = events.filter((e) => e.status === 'PENDING_REVIEW' && !e.isDeleted).length;
   const trashCount = events.filter((e) => e.isDeleted).length;
+  const availableYears = Array.from(new Set(activeEvents.map((e) => e.year))).sort((a, b) => b - a);
 
   const filteredDashboardEvents = activeEvents.filter((evt) => {
     if (statusFilter !== 'ALL' && evt.status !== statusFilter) return false;
@@ -457,49 +282,84 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
     return true;
   });
 
+  const syncedLabel = syncedAt
+    ? syncedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    : null;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       {/* Top Navbar */}
       <Navbar
-                currentUser={currentUser}
+        currentUser={currentUser}
         onLogout={onLogout}
         activeTab={activeTab}
         onNavigateTab={(tab) => {
           setActiveTab(tab);
           setSelectedEventId(null);
+          setIsMobileNavOpen(false);
         }}
         onCreateEventClick={() => setIsCreateModalOpen(true)}
         onOpenGuideClick={() => {
           setActiveTab('guide');
           setSelectedEventId(null);
+          setIsMobileNavOpen(false);
         }}
+        onOpenMobileMenu={() => setIsMobileNavOpen(true)}
       />
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl border border-slate-800 flex items-center gap-2 animate-bounce">
-          <Sparkles className="w-4 h-4 text-indigo-400" />
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 max-w-sm bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl border border-slate-800 flex items-center gap-2 animate-bounce"
+        >
+          <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Main Layout Container */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col md:flex-row gap-6">
+      <div className="sv-workspace-layout max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col md:flex-row gap-6">
         {/* Sidebar Navigation */}
         <Sidebar
           activeTab={activeTab}
           onNavigateTab={(tab) => {
             setActiveTab(tab);
             setSelectedEventId(null);
+            setIsMobileNavOpen(false);
           }}
           pendingCount={pendingCount}
           trashCount={trashCount}
           userRole={currentUser.role}
           pendingAccountCount={pendingAccounts}
+          mobileOpen={isMobileNavOpen}
+          onCloseMobileMenu={() => setIsMobileNavOpen(false)}
         />
 
         {/* Content Viewport */}
-        <main className="flex-1 min-w-0">
+        <main className="sv-main-content flex-1 min-w-0">
+          {loadError && (
+            <div
+              role="alert"
+              className="mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between gap-3"
+            >
+              <span>Data dari server belum bisa dimuat: {loadError}</span>
+              <button
+                type="button"
+                onClick={() => void reload()}
+                className="shrink-0 px-3 py-1.5 font-semibold text-rose-700 bg-white border border-rose-300 rounded-lg hover:bg-rose-100"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
+
+          {loading && events.length === 0 && !loadError && (
+            <div role="status" className="mb-4 text-xs text-slate-500">
+              Memuat data dari server…
+            </div>
+          )}
+
           {selectedEvent ? (
             /* Event Detail View (§22) */
             <EventDetail
@@ -512,7 +372,9 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
               onPreviewDocument={(doc) => setPreviewDoc(doc)}
               onSubmitForReview={handleSubmitForReview}
               onApproveEvent={handleApproveEvent}
-              onRejectEvent={(evtId) => handleRejectEventWithReason(evtId, 'Mohon lengkapi laporan akhir dan berkas pendukung.')}
+              onRejectEvent={(evtId) =>
+                handleRejectEventWithReason(evtId, 'Mohon lengkapi laporan akhir dan berkas pendukung.')
+              }
               onDeleteEvent={handleDeleteEvent}
               onTagClick={(t) => {
                 setSelectedTag(t);
@@ -522,10 +384,7 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
             />
           ) : activeTab === 'timeline' ? (
             /* Digital Timeline (§32) */
-            <TimelineView
-              events={events}
-              onSelectEvent={(evt) => setSelectedEventId(evt.id)}
-            />
+            <TimelineView events={events} onSelectEvent={(evt) => setSelectedEventId(evt.id)} />
           ) : activeTab === 'verification' ? (
             /* Verification Queue (§18-20) */
             <VerificationQueue
@@ -601,12 +460,9 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
           ) : activeTab === 'statistics' ? (
             /* Statistics View (§31) */
             <StatisticsView events={events} categories={categories} />
-                    ) : activeTab === 'accounts' && currentUser.role === 'super_admin' ? (
+          ) : activeTab === 'accounts' && currentUser.role === 'super_admin' ? (
             /* Persetujuan Akun (khusus Super Admin) */
-            <AccountApprovalView
-              currentUserId={currentUser.id}
-              onPendingCountChange={setPendingAccounts}
-            />
+            <AccountApprovalView currentUserId={currentUser.id} onPendingCountChange={setPendingAccounts} />
           ) : activeTab === 'audit' ? (
             /* Audit Log View (§30) */
             <AuditLogView logs={auditLogs} />
@@ -622,10 +478,10 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
             /* Default: Main Dashboard (§1-3: Event-Centric Archive List) */
             <div className="space-y-6">
               {/* Hero Banner with Clear Purpose */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4">
+              <div className="sv-dashboard-hero bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 mb-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-indigo-600 mb-1">
                       <span>Sistem Memori Digital & Arsip Institusi</span>
                       <span aria-hidden="true">·</span>
                       <span>SMK Informatika Utama</span>
@@ -641,17 +497,17 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
                   {currentUser.role !== 'viewer' && (
                     <button
                       onClick={() => setIsCreateModalOpen(true)}
-                      className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors shadow-sm"
+                      className="sv-dashboard-create-button shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors shadow-sm"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>+ Buat Kegiatan Baru</span>
+                      <span>Buat Kegiatan Baru</span>
                     </button>
                   )}
                 </div>
 
                 {/* Filter & Search Bar (§23, §24, §25: Advanced Search) */}
                 <div className="pt-4 border-t border-slate-100 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="sv-filter-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     {/* Search query */}
                     <div className="relative">
                       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -688,10 +544,12 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
                         onChange={(e) => setYearFilter(e.target.value)}
                         className="w-full text-xs px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
                       >
-                        <option value="ALL">Semua Tahun (2024–2026)</option>
-                        <option value="2026">Tahun 2026</option>
-                        <option value="2025">Tahun 2025</option>
-                        <option value="2024">Tahun 2024</option>
+                        <option value="ALL">Semua Tahun</option>
+                        {availableYears.map((y) => (
+                          <option key={y} value={String(y)}>
+                            Tahun {y}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
@@ -719,10 +577,7 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
                       <span className="text-slate-500">Filter Tag Aktif:</span>
                       <span className="font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md flex items-center gap-1.5">
                         <span>{selectedTag}</span>
-                        <button
-                          onClick={() => setSelectedTag(null)}
-                          className="hover:text-rose-600 font-bold"
-                        >
+                        <button onClick={() => setSelectedTag(null)} className="hover:text-rose-600 font-bold">
                           ×
                         </button>
                       </span>
@@ -733,7 +588,7 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
 
               {/* Status Segmented Tabs for Quick Access */}
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-1 p-1 bg-slate-200/60 rounded-lg text-xs">
+                <div className="sv-status-tabs flex items-center gap-1 p-1 bg-slate-200/60 rounded-lg text-xs">
                   <button
                     onClick={() => setStatusFilter('ALL')}
                     className={`px-3 py-1.5 font-medium rounded-md transition-colors ${
@@ -742,7 +597,8 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Semua Kegiatan ({activeEvents.length})
+                    <span className="hidden sm:inline">Semua Kegiatan</span>
+                    <span className="sm:hidden">Semua</span> ({activeEvents.length})
                   </button>
                   <button
                     onClick={() => setStatusFilter('APPROVED')}
@@ -752,7 +608,8 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Arsip Resmi ({activeEvents.filter((e) => e.status === 'APPROVED').length})
+                    <span className="hidden sm:inline">Arsip Resmi</span>
+                    <span className="sm:hidden">Resmi</span> ({activeEvents.filter((e) => e.status === 'APPROVED').length})
                   </button>
                   <button
                     onClick={() => setStatusFilter('PENDING_REVIEW')}
@@ -762,12 +619,28 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Menunggu Review ({activeEvents.filter((e) => e.status === 'PENDING_REVIEW').length})
+                    <span className="hidden sm:inline">Menunggu Review</span>
+                    <span className="sm:hidden">Review</span> ({activeEvents.filter((e) => e.status === 'PENDING_REVIEW').length})
                   </button>
                 </div>
 
-                <div className="text-xs text-slate-500">
-                  Menampilkan <span className="font-bold text-slate-800 tabular-nums">{filteredDashboardEvents.length}</span> kegiatan terarsip
+                <div className="flex items-center gap-3 text-xs text-slate-500">
+                  <span>
+                    Menampilkan{' '}
+                    <span className="font-bold text-slate-800 tabular-nums">{filteredDashboardEvents.length}</span>{' '}
+                    kegiatan terarsip
+                    <span className="block text-[11px] text-slate-400 mt-0.5">Server: {API_HOST}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void reload()}
+                    disabled={loading}
+                    title={syncedLabel ? `Terakhir sinkron ${syncedLabel}` : 'Muat ulang dari server'}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    <span>Muat ulang{syncedLabel ? ` · ${syncedLabel}` : ''}</span>
+                  </button>
                 </div>
               </div>
 
@@ -775,9 +648,7 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
               {filteredDashboardEvents.length === 0 ? (
                 <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 p-8">
                   <Search className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                  <h3 className="text-base font-bold text-slate-800">
-                    Tidak Ada Arsip yang Sesuai
-                  </h3>
+                  <h3 className="text-base font-bold text-slate-800">Tidak Ada Arsip yang Sesuai</h3>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
                     Tidak ditemukan kegiatan yang cocok dengan kriteria filter atau pencarian Anda.
                   </p>
@@ -797,11 +668,7 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {filteredDashboardEvents.map((evt) => (
-                    <EventCard
-                      key={evt.id}
-                      event={evt}
-                      onSelect={(e) => setSelectedEventId(e.id)}
-                    />
+                    <EventCard key={evt.id} event={evt} onSelect={(e) => setSelectedEventId(e.id)} />
                   ))}
                 </div>
               )}
@@ -826,6 +693,7 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
 
       {/* Modals */}
       <CreateEventModal
+        key={categories.length}
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         categories={categories}
@@ -834,11 +702,11 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
       />
 
       <UploadDocumentModal
-      isOpen={!!uploadDocEventId}
-      onClose={() => setUploadDocEventId(null)}
-      eventId={uploadDocEventId || ''}
-      eventTitle={events.find((e) => e.id === uploadDocEventId)?.title || ''}
-      onUpload={handleUploadDocument}
+        isOpen={!!uploadDocEventId}
+        onClose={() => setUploadDocEventId(null)}
+        eventId={uploadDocEventId || ''}
+        eventTitle={uploadDocEventId ? titleOf(uploadDocEventId) : ''}
+        onUpload={handleUploadDocument}
       />
 
       <VersionHistoryModal
@@ -846,22 +714,23 @@ function Workspace({ currentUser, onLogout }: WorkspaceProps) {
         onClose={() => setVersionHistoryDoc(null)}
         document={versionHistoryDoc}
         onAddVersion={handleAddVersion}
-        onPreviewVersion={(fileName) => {
-          showToast(`Mengunduh berkas: ${fileName}`);
+        onDownloadVersion={(version) => {
+          if (versionHistoryDoc) void handleOpenDocumentFile(versionHistoryDoc, version, 'download');
         }}
       />
 
       <MediaUploadModal
-      isOpen={!!uploadMediaEventId}
-      onClose={() => setUploadMediaEventId(null)}
-      eventTitle={events.find((e) => e.id === uploadMediaEventId)?.title || ''}
-      onUploadMedia={handleUploadMedia}
+        isOpen={!!uploadMediaEventId}
+        onClose={() => setUploadMediaEventId(null)}
+        eventTitle={uploadMediaEventId ? titleOf(uploadMediaEventId) : ''}
+        onUploadMedia={handleUploadMedia}
       />
 
       <DocumentPreviewModal
         isOpen={!!previewDoc}
         onClose={() => setPreviewDoc(null)}
         document={previewDoc}
+        onOpenFile={(doc, version, mode) => void handleOpenDocumentFile(doc, version, mode)}
       />
     </div>
   );
